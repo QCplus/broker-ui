@@ -36,14 +36,19 @@
         </div>
         <div class="card-body">
             <div class="mb-3">
-                <label asp-for="MessageTypeClass" class="form-label">Message type</label>
-                <select asp-for="MessageTypeClass" class="form-select">
-                    <option value="">— none —</option>
-                    @foreach (var name in Model.MessageTypeNames)
-                    {
-                        <option value="@name">@name</option>
-                    }
-                </select>
+                <div class="d-flex align-items-end gap-3">
+                    <div class="flex-grow-1">
+                        <label asp-for="MessageTypeClass" class="form-label">Message type</label>
+                        <select asp-for="MessageTypeClass" class="form-select">
+                            <option value="">— none —</option>
+                            @foreach (var name in Model.MessageTypeNames)
+                            {
+                                <option value="@name">@name</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg px-4">Publish</button>
+                </div>
             </div>
             <textarea asp-for="Payload" class="form-control font-monospace payload-editor" rows="10" spellcheck="false"></textarea>
         </div>
@@ -178,9 +183,6 @@
         </div>
     </div>
 
-    <div class="mb-3">
-        <button type="submit" class="btn btn-primary btn-lg px-4">Publish</button>
-    </div>
 </form>
 
 @if (Model.ValidationErrors.Count > 0)
