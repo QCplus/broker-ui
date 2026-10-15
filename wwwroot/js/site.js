@@ -1,13 +1,31 @@
 ﻿// Page behavior for the publish form.
 
 var samplePayload = JSON.stringify({
-    orderId: 'ord-12345',
-    items: [{ sku: 'ABC-1', quantity: 2 }],
-    total: 42.5,
-    customer: { id: 7, name: 'Jane Doe' }
+    OrderId: 'ord-12345',
+    Items: [{ Sku: 'ABC-1', Quantity: 2 }],
+    Total: 42.5,
+    Customer: { Id: 7, Name: 'Jane Doe' }
 }, null, 2);
 
 $(function () {
+    // Message type → payload skeletons rendered by the server.
+    var skeletons = {};
+    var skeletonEl = document.getElementById('message-type-skeletons');
+    if (skeletonEl) {
+        try {
+            skeletons = JSON.parse(skeletonEl.textContent);
+        } catch (e) {
+            skeletons = {};
+        }
+    }
+
+    $('#MessageTypeClass').on('change', function () {
+        var skeleton = skeletons[$(this).val()];
+        if (skeleton) {
+            $('#Payload').val(skeleton);
+        }
+    });
+
     // Headers: dynamic rows cloned from the <template>.
     $('#add-header').on('click', function () {
         $('#headers-rows').append($('#header-row-template').html());
@@ -29,7 +47,8 @@ $(function () {
         }
     });
     $('#insert-sample').on('click', function () {
-        $('#Payload').val(samplePayload);
+        // Prefer the selected message type's skeleton over the generic sample.
+        $('#Payload').val(skeletons[$('#MessageTypeClass').val()] || samplePayload);
     });
 
     // UUID generators for message_id / correlation_id.

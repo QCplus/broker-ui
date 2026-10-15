@@ -14,7 +14,7 @@
             <div class="row g-3">
                 <div class="col-md-6">
                     <label asp-for="ExchangeName" class="form-label">Exchange</label>
-                    <input asp-for="ExchangeName" class="form-control" placeholder="my.exchange" autocomplete="off" />
+                    <input asp-for="ExchangeName" class="form-control" placeholder="my.exchange" autocomplete="off" value="isct" />
                     <div class="form-text">Leave empty for the default exchange — the routing key then names the queue.</div>
                 </div>
                 <div class="col-md-6">
@@ -35,6 +35,17 @@
             </div>
         </div>
         <div class="card-body">
+            <div class="mb-3">
+                <label asp-for="MessageTypeClass" class="form-label">Message type</label>
+                <select asp-for="MessageTypeClass" class="form-select">
+                    <option value="">— none —</option>
+                    @foreach (var name in Model.MessageTypeNames)
+                    {
+                        <option value="@name">@name</option>
+                    }
+                </select>
+                <div class="form-text">Classes inheriting BrokerMessage; selecting one fills the payload with a JSON skeleton of its properties and sets the message “type”.</div>
+            </div>
             <textarea asp-for="Payload" class="form-control font-monospace payload-editor" rows="10" spellcheck="false"></textarea>
         </div>
     </div>
@@ -134,6 +145,7 @@
                 <div class="col-md-3">
                     <label asp-for="MessageType" class="form-label">type</label>
                     <input asp-for="MessageType" class="form-control" autocomplete="off" />
+                    <div class="form-text">Empty = the selected message type.</div>
                 </div>
                 <div class="col-md-3">
                     <label asp-for="ReplyTo" class="form-label">reply_to</label>
@@ -198,6 +210,7 @@
                 <tr>
                     <th style="width: 180px">Time</th>
                     <th>Destination</th>
+                    <th style="width: 190px">Message type</th>
                     <th style="width: 90px">Bytes</th>
                     <th style="width: 110px">Result</th>
                 </tr>
@@ -205,15 +218,16 @@
             <tbody>
                 @if (Model.History.Count == 0)
                 {
-                    <tr><td colspan="4" class="text-muted">No messages sent yet.</td></tr>
+                    <tr><td colspan="5" class="text-muted">No messages sent yet.</td></tr>
                 }
                 else
                 {
                     @foreach (var entry in Model.History)
                     {
                         <tr>
-                            <td>@entry.Time.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>@entry.Time.LocalDateTime.ToString("dd.MM.yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)</td>
                             <td class="font-monospace">@entry.Destination</td>
+                            <td class="font-monospace">@(entry.MessageType ?? "—")</td>
                             <td>@entry.Bytes</td>
                             <td>
                                 @if (entry.Success)
@@ -232,6 +246,8 @@
         </table>
     </div>
 </div>
+
+<script id="message-type-skeletons" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MessageTypeSkeletons))</script>
 
 <template id="header-row-template">
     <tr>

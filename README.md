@@ -23,8 +23,13 @@ in the UI.
 - **Destination** (collapsible, hidden by default): exchange name + routing
   key; an empty exchange name publishes to the default exchange (the routing
   key then names the queue).
-- **Payload**: JSON textarea with validation (invalid JSON is not sent),
-  a Format button and a sample payload.
+- **Payload**: a message-type dropdown listing concrete classes inheriting
+  `BrokerMessage` (`External/`, discovered by reflection) — selecting one fills
+  the textarea with a JSON skeleton of its properties (property names as
+  declared, PascalCase) and sets the AMQP `type`
+  property to the class name (an explicit `type` in Properties takes
+  precedence) — plus a JSON textarea with validation (invalid JSON is not
+  sent), a Format button and a sample.
 - **Headers**: dynamic key/value rows with a string / number / boolean type
   selector — numbers and booleans are sent as native AMQP header types.
 - **Properties** (collapsible, hidden by default): content_type,

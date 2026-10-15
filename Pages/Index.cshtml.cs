@@ -20,11 +20,14 @@ public class IndexModel : PageModel
     public IndexModel(
         IRabbitMqPublisher publisher,
         MessageHistory history,
+        MessageTypeCatalog messageTypes,
         IOptions<ConnectionSettings> defaults)
     {
         _publisher = publisher;
         _history = history;
         _defaults = defaults.Value;
+        MessageTypeNames = messageTypes.Names;
+        MessageTypeSkeletons = messageTypes.Skeletons;
     }
 
     // Destination
@@ -32,6 +35,7 @@ public class IndexModel : PageModel
     [BindProperty] public string RoutingKey { get; set; } = "";
 
     // Payload
+    [BindProperty] public string? MessageTypeClass { get; set; }
     [BindProperty] public string Payload { get; set; } = "";
 
     // Headers — parallel arrays bound from the repeated row inputs
@@ -59,6 +63,11 @@ public class IndexModel : PageModel
     public IReadOnlyList<HistoryEntry> History => _history.Latest();
     public static string[] HeaderTypeOptions => HeaderTypesList;
 
+    /// <summary>Concrete BrokerMessage subclass names for the message-type dropdown.</summary>
+    public IReadOnlyList<string> MessageTypeNames { get; }
+    /// <summary>Class name → JSON payload skeleton, consumed by the page script.</summary>
+    public IReadOnlyDictionary<string, string> MessageTypeSkeletons { get; }
+
     public void OnGet()
     {
         Payload = "{\n  \"message\": \"hello\"\n}";
@@ -69,6 +78,7 @@ public class IndexModel : PageModel
         // The model binder converts empty form values to null for strings — normalize
         // everything back so the rest of the code can assume non-null.
         ExchangeName ??= ""; RoutingKey ??= "";
+        MessageTypeClass ??= "";
         Payload ??= "";
         HeaderKeys ??= []; HeaderValues ??= []; HeaderTypes ??= [];
         ContentType ??= ""; ContentEncoding ??= ""; DeliveryMode ??= "persistent";
@@ -85,6 +95,7 @@ public class IndexModel : PageModel
         _history.Add(new HistoryEntry(
             DateTimeOffset.Now,
             DescribeDestination(request),
+            request.Properties.MessageType,
             request.Body.Length,
             Result.Success,
             Result.Detail));
@@ -239,7 +250,8 @@ public class IndexModel : PageModel
                 ExpirationMs = expiration,
                 MessageId = NullIfWhiteSpace(MessageId),
                 CorrelationId = NullIfWhiteSpace(CorrelationId),
-                MessageType = NullIfWhiteSpace(MessageType),
+                // An explicitly entered type wins over the message-type dropdown.
+                MessageType = NullIfWhiteSpace(MessageType) ?? NullIfWhiteSpace(MessageTypeClass),
                 ReplyTo = NullIfWhiteSpace(ReplyTo),
                 AppId = NullIfWhiteSpace(AppId),
                 UserId = NullIfWhiteSpace(UserId),

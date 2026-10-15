@@ -8,6 +8,7 @@ builder.Services.AddRazorPages();
 builder.Services.Configure<ConnectionSettings>(builder.Configuration.GetSection("RabbitMq"));
 builder.Services.AddScoped<IRabbitMqPublisher, RabbitMqPublisher>();
 builder.Services.AddSingleton<MessageHistory>();
+builder.Services.AddSingleton<MessageTypeCatalog>();
 
 var app = builder.Build();
 

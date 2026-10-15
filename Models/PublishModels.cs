@@ -45,4 +45,4 @@ public sealed record PublishResult(bool Success, string Detail)
     public static PublishResult Fail(string detail) => new(false, detail);
 }
 
-public sealed record HistoryEntry(DateTimeOffset Time, string Destination, int Bytes, bool Success, string Detail);
+public sealed record HistoryEntry(DateTimeOffset Time, string Destination, string? MessageType, int Bytes, bool Success, string Detail);
