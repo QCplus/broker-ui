@@ -1,0 +1,249 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Publish message";
+}
+
+<form method="post">
+    <div class="card mb-3">
+        <div class="card-header section-toggle" role="button" data-bs-toggle="collapse" data-bs-target="#destination-body" aria-expanded="false" aria-controls="destination-body">
+            <span>Destination</span><span class="chevron">&#9656;</span>
+        </div>
+        <div class="collapse" id="destination-body">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="ExchangeName" class="form-label">Exchange</label>
+                    <input asp-for="ExchangeName" class="form-control" placeholder="my.exchange" autocomplete="off" />
+                    <div class="form-text">Leave empty for the default exchange — the routing key then names the queue.</div>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="RoutingKey" class="form-label">Routing key</label>
+                    <input asp-for="RoutingKey" class="form-control" placeholder="my.routing.key" autocomplete="off" />
+                </div>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Payload (JSON)</span>
+            <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-outline-secondary" id="format-json">Format</button>
+                <button type="button" class="btn btn-outline-secondary" id="insert-sample">Sample</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <textarea asp-for="Payload" class="form-control font-monospace payload-editor" rows="10" spellcheck="false"></textarea>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Headers</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="add-header">+ Add header</button>
+        </div>
+        <div class="card-body">
+            <table class="table table-sm align-middle mb-2" id="headers-table">
+                <thead>
+                    <tr>
+                        <th style="width: 35%">Key</th>
+                        <th>Value</th>
+                        <th style="width: 130px">Type</th>
+                        <th style="width: 44px"></th>
+                    </tr>
+                </thead>
+                <tbody id="headers-rows">
+                    @for (var i = 0; i < Model.HeaderKeys.Length; i++)
+                    {
+                        <tr>
+                            <td><input class="form-control" name="HeaderKeys" value="@Model.HeaderKeys[i]" placeholder="header-name" autocomplete="off" /></td>
+                            <td><input class="form-control" name="HeaderValues" value="@(Model.HeaderValues.Length > i ? Model.HeaderValues[i] : "")" placeholder="value" autocomplete="off" /></td>
+                            <td>
+                                <select class="form-select" name="HeaderTypes">
+                                    @foreach (var type in IndexModel.HeaderTypeOptions)
+                                    {
+                                        if (Model.HeaderTypes.Length > i && Model.HeaderTypes[i] == type)
+                                        {
+                                            <option value="@type" selected>@type</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@type">@type</option>
+                                        }
+                                    }
+                                </select>
+                            </td>
+                            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger row-remove" title="Remove header">&times;</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <div class="form-text">Rows with an empty key are ignored. Number and boolean headers are sent as native AMQP types.</div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header section-toggle" role="button" data-bs-toggle="collapse" data-bs-target="#properties-body" aria-expanded="false" aria-controls="properties-body">
+            <span>Properties</span><span class="chevron">&#9656;</span>
+        </div>
+        <div class="collapse" id="properties-body">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label asp-for="ContentType" class="form-label">content_type</label>
+                    <input asp-for="ContentType" class="form-control" autocomplete="off" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="ContentEncoding" class="form-label">content_encoding</label>
+                    <input asp-for="ContentEncoding" class="form-control" placeholder="utf-8" autocomplete="off" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">delivery_mode</label>
+                    <div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" asp-for="DeliveryMode" value="persistent" id="dm-persistent" />
+                            <label class="form-check-label" for="dm-persistent">persistent</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" asp-for="DeliveryMode" value="transient" id="dm-transient" />
+                            <label class="form-check-label" for="dm-transient">transient</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Priority" class="form-label">priority</label>
+                    <input asp-for="Priority" class="form-control" placeholder="0-9" inputmode="numeric" autocomplete="off" />
+                </div>
+
+                <div class="col-md-3">
+                    <label asp-for="MessageId" class="form-label">message_id</label>
+                    <div class="input-group">
+                        <input asp-for="MessageId" class="form-control" autocomplete="off" />
+                        <button type="button" class="btn btn-outline-secondary gen-uuid" data-target="MessageId" title="Generate UUID">⟳</button>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="CorrelationId" class="form-label">correlation_id</label>
+                    <div class="input-group">
+                        <input asp-for="CorrelationId" class="form-control" autocomplete="off" />
+                        <button type="button" class="btn btn-outline-secondary gen-uuid" data-target="CorrelationId" title="Generate UUID">⟳</button>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="MessageType" class="form-label">type</label>
+                    <input asp-for="MessageType" class="form-control" autocomplete="off" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="ReplyTo" class="form-label">reply_to</label>
+                    <input asp-for="ReplyTo" class="form-control" autocomplete="off" />
+                </div>
+
+                <div class="col-md-3">
+                    <label asp-for="AppId" class="form-label">app_id</label>
+                    <input asp-for="AppId" class="form-control" autocomplete="off" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="UserId" class="form-label">user_id</label>
+                    <input asp-for="UserId" class="form-control" placeholder="connection user name" autocomplete="off" />
+                    <div class="form-text">Must equal the connection user, else the broker rejects the message.</div>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="ExpirationMs" class="form-label">expiration</label>
+                    <input asp-for="ExpirationMs" class="form-control" placeholder="TTL in milliseconds" inputmode="numeric" autocomplete="off" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label d-block">timestamp</label>
+                    <div class="form-check form-check-inline mb-1">
+                        <input class="form-check-input" type="checkbox" asp-for="TimestampNow" />
+                        <label class="form-check-label" asp-for="TimestampNow">now</label>
+                    </div>
+                    <input type="datetime-local" class="form-control d-inline-block w-auto" name="TimestampManual" id="TimestampManual" value="@Model.TimestampManual" />
+                </div>
+            </div>
+            <div class="form-text mt-2">Empty fields are not sent as message properties.</div>
+        </div>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <button type="submit" class="btn btn-primary btn-lg px-4">Publish</button>
+    </div>
+</form>
+
+@if (Model.ValidationErrors.Count > 0)
+{
+    <div class="alert alert-danger">
+        <strong>The message was not sent:</strong>
+        <ul class="mb-0">
+            @foreach (var error in Model.ValidationErrors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (Model.Result is { } result)
+{
+    <div class="alert @(result.Success ? "alert-success" : "alert-danger")">@result.Detail</div>
+}
+
+<div class="card mb-3">
+    <div class="card-header">Recent publishes</div>
+    <div class="card-body p-0">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 180px">Time</th>
+                    <th>Destination</th>
+                    <th style="width: 90px">Bytes</th>
+                    <th style="width: 110px">Result</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.History.Count == 0)
+                {
+                    <tr><td colspan="4" class="text-muted">No messages sent yet.</td></tr>
+                }
+                else
+                {
+                    @foreach (var entry in Model.History)
+                    {
+                        <tr>
+                            <td>@entry.Time.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td class="font-monospace">@entry.Destination</td>
+                            <td>@entry.Bytes</td>
+                            <td>
+                                @if (entry.Success)
+                                {
+                                    <span class="badge text-bg-success">sent</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-danger" title="@entry.Detail">failed</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<template id="header-row-template">
+    <tr>
+        <td><input class="form-control" name="HeaderKeys" value="" placeholder="header-name" autocomplete="off" /></td>
+        <td><input class="form-control" name="HeaderValues" value="" placeholder="value" autocomplete="off" /></td>
+        <td>
+            <select class="form-select" name="HeaderTypes">
+                <option value="string" selected>string</option>
+                <option value="number">number</option>
+                <option value="boolean">boolean</option>
+            </select>
+        </td>
+        <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger row-remove" title="Remove header">&times;</button></td>
+    </tr>
+</template>
